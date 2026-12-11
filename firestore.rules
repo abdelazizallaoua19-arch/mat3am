@@ -1,0 +1,178 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    match /test/{docId} {
+      allow get: if request.auth != null && docId == 'connection';
+    }
+
+    match /schools/{schoolId} {
+      allow get: if request.auth != null
+        && request.auth.uid == schoolId
+        && (resource == null || resource.data.ownerId == request.auth.uid);
+      allow list: if request.auth != null
+        && request.auth.uid == schoolId
+        && resource.data.ownerId == request.auth.uid;
+      allow create, update: if request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.uid == schoolId
+        && request.resource.data.keys().hasOnly([
+          'ownerId', 'schoolName', 'wilaya', 'academicYear',
+          'supervisorName', 'advisorName', 'bursarName',
+          'regimeMode', 'enabledMeals', 'absenceAlertThreshold',
+          'logoMode', 'pinHash', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.schoolName is string && request.resource.data.schoolName.size() >= 2 && request.resource.data.schoolName.size() <= 150
+        && request.resource.data.wilaya is string && request.resource.data.wilaya.size() >= 2 && request.resource.data.wilaya.size() <= 100
+        && request.resource.data.academicYear is string && request.resource.data.academicYear.size() >= 4 && request.resource.data.academicYear.size() <= 30
+        && request.resource.data.supervisorName is string && request.resource.data.supervisorName.size() >= 2 && request.resource.data.supervisorName.size() <= 100
+        && request.resource.data.advisorName is string && request.resource.data.advisorName.size() <= 100
+        && request.resource.data.bursarName is string && request.resource.data.bursarName.size() <= 100
+        && request.resource.data.regimeMode in ['half_board', 'boarding', 'both']
+        && request.resource.data.enabledMeals is list && request.resource.data.enabledMeals.size() >= 1 && request.resource.data.enabledMeals.size() <= 3
+        && request.resource.data.enabledMeals.hasOnly(['breakfast', 'lunch', 'dinner'])
+        && request.resource.data.absenceAlertThreshold is int && request.resource.data.absenceAlertThreshold >= 1 && request.resource.data.absenceAlertThreshold <= 20
+        && (!('logoMode' in request.resource.data) || request.resource.data.logoMode in ['default', 'emblem_book', 'emblem_crescent', 'custom', 'none'])
+        && (!('pinHash' in request.resource.data) || (request.resource.data.pinHash is string && request.resource.data.pinHash.size() <= 128))
+        && request.resource.data.updatedAt == request.time
+        && (resource == null
+          ? request.resource.data.createdAt == request.time
+          : (request.resource.data.ownerId == resource.data.ownerId && request.resource.data.createdAt == resource.data.createdAt));
+      allow delete: if false;
+    }
+
+    match /schools/{schoolId}/students/{studentId} {
+      allow get: if request.auth != null
+        && request.auth.uid == schoolId
+        && (resource == null || resource.data.ownerId == request.auth.uid);
+      allow list: if request.auth != null
+        && request.auth.uid == schoolId
+        && resource.data.ownerId == request.auth.uid;
+      allow create, update: if request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.uid == schoolId
+        && studentId.size() <= 128
+        && get(/databases/$(database)/documents/schools/$(schoolId)).data.ownerId == request.auth.uid
+        && request.resource.data.keys().hasOnly([
+          'ownerId', 'matricule', 'lastName', 'firstName',
+          'birthDate', 'gender', 'className', 'level',
+          'regime', 'cardCode', 'hasPhoto', 'guardianPhone',
+          'active', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.matricule is string && request.resource.data.matricule.size() >= 1 && request.resource.data.matricule.size() <= 64
+        && request.resource.data.lastName is string && request.resource.data.lastName.size() >= 1 && request.resource.data.lastName.size() <= 80
+        && request.resource.data.firstName is string && request.resource.data.firstName.size() >= 1 && request.resource.data.firstName.size() <= 80
+        && request.resource.data.birthDate is string && request.resource.data.birthDate.size() <= 30
+        && request.resource.data.gender in ['M', 'F', 'U']
+        && request.resource.data.className is string && request.resource.data.className.size() >= 1 && request.resource.data.className.size() <= 80
+        && request.resource.data.level is string && request.resource.data.level.size() <= 40
+        && request.resource.data.regime in ['half_board', 'boarding']
+        && request.resource.data.cardCode is string && request.resource.data.cardCode.size() >= 3 && request.resource.data.cardCode.size() <= 64
+        && request.resource.data.hasPhoto is bool
+        && request.resource.data.guardianPhone is string && request.resource.data.guardianPhone.size() <= 30
+        && request.resource.data.active is bool
+        && request.resource.data.updatedAt == request.time
+        && (resource == null
+          ? request.resource.data.createdAt == request.time
+          : (request.resource.data.ownerId == resource.data.ownerId && request.resource.data.createdAt == resource.data.createdAt));
+      allow delete: if request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.uid == schoolId
+        && resource.data.ownerId == request.auth.uid;
+    }
+
+    match /schools/{schoolId}/attendance/{recordId} {
+      allow get: if request.auth != null
+        && request.auth.uid == schoolId
+        && (resource == null || resource.data.ownerId == request.auth.uid);
+      allow list: if request.auth != null
+        && request.auth.uid == schoolId
+        && resource.data.ownerId == request.auth.uid;
+      allow create, update: if request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.uid == schoolId
+        && recordId.size() <= 128
+        && get(/databases/$(database)/documents/schools/$(schoolId)).data.ownerId == request.auth.uid
+        && request.resource.data.keys().hasOnly([
+          'ownerId', 'studentId', 'date', 'mealType',
+          'status', 'scanMethod', 'note', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.studentId is string && request.resource.data.studentId.size() >= 1 && request.resource.data.studentId.size() <= 128
+        && request.resource.data.date is string && request.resource.data.date.size() == 10
+        && request.resource.data.mealType in ['breakfast', 'lunch', 'dinner']
+        && request.resource.data.status in ['present', 'absent_unjustified', 'absent_justified']
+        && request.resource.data.scanMethod in ['qr', 'barcode', 'manual', 'auto_absent']
+        && request.resource.data.note is string && request.resource.data.note.size() <= 200
+        && request.resource.data.updatedAt == request.time
+        && (resource == null
+          ? (
+            request.resource.data.createdAt == request.time
+            && exists(/databases/$(database)/documents/schools/$(schoolId)/students/$(request.resource.data.studentId))
+          )
+          : (
+            request.resource.data.ownerId == resource.data.ownerId
+            && request.resource.data.studentId == resource.data.studentId
+            && request.resource.data.date == resource.data.date
+            && request.resource.data.mealType == resource.data.mealType
+            && request.resource.data.createdAt == resource.data.createdAt
+          )
+        );
+      allow delete: if request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.uid == schoolId
+        && resource.data.ownerId == request.auth.uid;
+    }
+
+    match /schools/{schoolId}/reports/{reportId} {
+      allow get: if request.auth != null
+        && request.auth.uid == schoolId
+        && (resource == null || resource.data.ownerId == request.auth.uid);
+      allow list: if request.auth != null
+        && request.auth.uid == schoolId
+        && resource.data.ownerId == request.auth.uid;
+      allow create, update: if request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.uid == schoolId
+        && reportId.size() <= 128
+        && get(/databases/$(database)/documents/schools/$(schoolId)).data.ownerId == request.auth.uid
+        && request.resource.data.keys().hasOnly([
+          'ownerId', 'date', 'mealType', 'totalEligible',
+          'presentCount', 'absentCount', 'justifiedCount', 'staffMeals',
+          'supervisorNotes', 'canteenCondition', 'bursarNotified',
+          'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.date is string && request.resource.data.date.size() == 10
+        && request.resource.data.mealType in ['breakfast', 'lunch', 'dinner', 'all']
+        && request.resource.data.totalEligible is int && request.resource.data.totalEligible >= 0 && request.resource.data.totalEligible <= 10000
+        && request.resource.data.presentCount is int && request.resource.data.presentCount >= 0 && request.resource.data.presentCount <= 10000
+        && request.resource.data.absentCount is int && request.resource.data.absentCount >= 0 && request.resource.data.absentCount <= 10000
+        && request.resource.data.justifiedCount is int && request.resource.data.justifiedCount >= 0 && request.resource.data.justifiedCount <= 10000
+        && (!('staffMeals' in request.resource.data) || (request.resource.data.staffMeals is int && request.resource.data.staffMeals >= 0 && request.resource.data.staffMeals <= 1000))
+        && request.resource.data.supervisorNotes is string && request.resource.data.supervisorNotes.size() <= 1500
+        && request.resource.data.canteenCondition is string && request.resource.data.canteenCondition.size() <= 300
+        && request.resource.data.bursarNotified is bool
+        && request.resource.data.updatedAt == request.time
+        && (resource == null
+          ? request.resource.data.createdAt == request.time
+          : (
+            request.resource.data.ownerId == resource.data.ownerId
+            && request.resource.data.date == resource.data.date
+            && request.resource.data.mealType == resource.data.mealType
+            && request.resource.data.createdAt == resource.data.createdAt
+          )
+        );
+      allow delete: if request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.uid == schoolId
+        && resource.data.ownerId == request.auth.uid;
+    }
+  }
+}
